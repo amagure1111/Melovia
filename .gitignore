@@ -1,0 +1,73 @@
+*.iml
+.gradle/
+ /local.properties
+/.idea/caches/
+/.idea/libraries/
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build/
+/captures/
+.externalNativeBuild/
+.cxx/
+
+# Android build outputs
+**/build/
+
+# AI model files (do not publish downloaded models)
+*.litertlm
+*.task
+*.tflite
+*.gguf
+
+# Local secrets and credentials
+secrets.properties
+.env
+.env.*
+# Local machine settings
+/local.properties
+
+# Signing keys and credentials
+*.jks
+*.keystore
+key.properties
+secrets.properties
+.env
+.env.*
+
+# Debug reports and generated archives
+bugreport.zip
+*.hprof
+
+# Additional AI model formats
+*.litertlm
+*.task
+*.tflite
+*.gguf
+*.onnx
+
+
+# Local machine settings
+/local.properties
+
+# Signing keys and credentials
+*.jks
+*.keystore
+key.properties
+secrets.properties
+.env
+.env.*
+
+# Debug reports and generated archives
+bugreport.zip
+*.hprof
+
+# Additional AI model formats
+*.litertlm
+*.task
+*.tflite
+*.gguf
+*.onnx
+
