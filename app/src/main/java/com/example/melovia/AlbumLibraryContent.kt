@@ -23,6 +23,10 @@ fun AlbumLibraryContent(
     songScrollbarColor: Color,
     songListCoroutineScope: CoroutineScope,
     onPlaySong: (List<Song>, Song) -> Unit,
+    allSongs: List<Song>,
+    hiddenSongIds: Set<Long>,
+    onToggleAlbumVisibility: (Long) -> Unit,
+    onToggleSongVisibility: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
         // 共通絞り込み後の曲をアルバムIDごとにまとめる
@@ -120,23 +124,51 @@ fun AlbumLibraryContent(
                         val albumSongs = albumEntry.value
                         val firstSong = albumSongs.first()
 
-                        TextButton(
-                            onClick = {
-                                onSelectedAlbumIdChange(albumEntry.key)
-                            },
-                            modifier = Modifier.fillMaxWidth()
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(
-                                modifier = Modifier.fillMaxWidth()
+                            TextButton(
+                                onClick = {
+                                    onSelectedAlbumIdChange(albumEntry.key)
+                                },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        text = firstSong.album,
+                                        style = MaterialTheme.typography.titleMedium
+                                    )
+
+                                    Text(
+                                        text = "${firstSong.artist}・${albumSongs.size}曲",
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                            }
+
+                            val allAlbumSongs = allSongs.filter {
+                                it.albumId == albumEntry.key
+                            }
+
+                            TextButton(
+                                onClick = {
+                                    onToggleAlbumVisibility(albumEntry.key)
+                                }
                             ) {
                                 Text(
-                                    text = firstSong.album,
-                                    style = MaterialTheme.typography.titleMedium
-                                )
-
-                                Text(
-                                    text = "${firstSong.artist}・${albumSongs.size}曲",
-                                    style = MaterialTheme.typography.bodySmall
+                                    text = if (
+                                        allAlbumSongs.isNotEmpty() &&
+                                        allAlbumSongs.all {
+                                            it.id in hiddenSongIds
+                                        }
+                                    ) {
+                                        "表示"
+                                    } else {
+                                        "非表示"
+                                    }
                                 )
                             }
                         }
@@ -277,23 +309,44 @@ fun AlbumLibraryContent(
                             key = { it.id }
                         ) { song ->
 
-                            Column(
+                            Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable {
-                                        onPlaySong(albumSongs, song)
-                                    }
-                                    .padding(vertical = 12.dp)
+                                    .padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = song.title,
-                                    style = MaterialTheme.typography.titleMedium
-                                )
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable {
+                                            onPlaySong(albumSongs, song)
+                                        }
+                                        .padding(vertical = 8.dp)
+                                ) {
+                                    Text(
+                                        text = song.title,
+                                        style = MaterialTheme.typography.titleMedium
+                                    )
 
-                                Text(
-                                    text = song.artist,
-                                    style = MaterialTheme.typography.bodySmall
-                                )
+                                    Text(
+                                        text = song.artist,
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+
+                                TextButton(
+                                    onClick = {
+                                        onToggleSongVisibility(song.id)
+                                    }
+                                ) {
+                                    Text(
+                                        text = if (song.id in hiddenSongIds) {
+                                            "表示"
+                                        } else {
+                                            "非表示"
+                                        }
+                                    )
+                                }
                             }
 
                             HorizontalDivider()

@@ -25,6 +25,10 @@ fun FolderLibraryContent(
     songScrollbarColor: Color,
     songListCoroutineScope: CoroutineScope,
     onPlaySong: (List<Song>, Song) -> Unit,
+    allSongs: List<Song>,
+    hiddenSongIds: Set<Long>,
+    onToggleFolderVisibility: (String) -> Unit,
+    onToggleSongVisibility: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
         // フォルダ一覧を作成する
@@ -117,31 +121,57 @@ fun FolderLibraryContent(
                                 folderPath
                             }
 
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    onSelectedFolderPathChange(folderPath)
-                                }
-                                .padding(
-                                    vertical = 12.dp,
-                                    horizontal = 8.dp
-                                )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = folderName,
-                                style = MaterialTheme.typography.titleMedium
-                            )
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clickable {
+                                        onSelectedFolderPathChange(folderPath)
+                                    }
+                                    .padding(
+                                        vertical = 12.dp,
+                                        horizontal = 8.dp
+                                    )
+                            ) {
+                                Text(
+                                    text = folderName,
+                                    style = MaterialTheme.typography.titleMedium
+                                )
 
-                            Text(
-                                text = folderPath,
-                                style = MaterialTheme.typography.bodySmall
-                            )
+                                Text(
+                                    text = folderPath,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
 
-                            Text(
-                                text = "${sortedSongs.count { it.folderPath == folderPath }}曲",
-                                style = MaterialTheme.typography.bodySmall
-                            )
+                                Text(
+                                    text = "${sortedSongs.count { it.folderPath == folderPath }}曲",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+
+                            val allFolderSongs = allSongs.filter {
+                                it.folderPath == folderPath
+                            }
+
+                            TextButton(
+                                onClick = {
+                                    onToggleFolderVisibility(folderPath)
+                                }
+                            ) {
+                                Text(
+                                    text = if (
+                                        allFolderSongs.isNotEmpty() &&
+                                        allFolderSongs.all { it.id in hiddenSongIds }
+                                    ) {
+                                        "表示"
+                                    } else {
+                                        "非表示"
+                                    }
+                                )
+                            }
                         }
 
                         HorizontalDivider()
@@ -290,26 +320,47 @@ fun FolderLibraryContent(
                                 key = { it.id }
                             ) { song ->
 
-                                Column(
+                                Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clickable {
-                                            onPlaySong(folderSongs, song)
-                                        }
                                         .padding(
-                                            vertical = 12.dp,
+                                            vertical = 4.dp,
                                             horizontal = 8.dp
-                                        )
+                                        ),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
-                                        text = song.title,
-                                        style = MaterialTheme.typography.titleMedium
-                                    )
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clickable {
+                                                onPlaySong(folderSongs, song)
+                                            }
+                                            .padding(vertical = 8.dp)
+                                    ) {
+                                        Text(
+                                            text = song.title,
+                                            style = MaterialTheme.typography.titleMedium
+                                        )
 
-                                    Text(
-                                        text = song.artist,
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
+                                        Text(
+                                            text = song.artist,
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
+                                    }
+
+                                    TextButton(
+                                        onClick = {
+                                            onToggleSongVisibility(song.id)
+                                        }
+                                    ) {
+                                        Text(
+                                            text = if (song.id in hiddenSongIds) {
+                                                "表示"
+                                            } else {
+                                                "非表示"
+                                            }
+                                        )
+                                    }
                                 }
 
                                 HorizontalDivider()

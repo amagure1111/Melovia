@@ -36,6 +36,22 @@ class MusicWidgetProvider : AppWidgetProvider() {
                 R.layout.music_widget
             )
 
+            // ウィジェット本体をタップしたらアプリを開く
+            views.setOnClickPendingIntent(
+                R.id.widget_root,
+                PendingIntent.getActivity(
+                    context,
+                    appWidgetId * 10 + 4,
+                    Intent(context, MainActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                                Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                                Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    },
+                    PendingIntent.FLAG_UPDATE_CURRENT or
+                            PendingIntent.FLAG_IMMUTABLE
+                )
+            )
+
             views.setOnClickPendingIntent(
                 R.id.widget_previous,
                 createPendingIntent(

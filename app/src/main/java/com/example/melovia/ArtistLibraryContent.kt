@@ -24,6 +24,11 @@ fun ArtistLibraryContent(
     songScrollbarColor: Color,
     songListCoroutineScope: CoroutineScope,
     onPlaySong: (List<Song>, Song) -> Unit,
+    hiddenArtists: Set<String>,
+    onToggleArtistVisibility: (String) -> Unit,
+    hiddenSongIds: Set<Long>,
+    onToggleSongVisibility: (Song) -> Unit,
+    allSongs: List<Song>,
     modifier: Modifier = Modifier
 ) {
         // 共通絞り込み後の曲からアーティスト名を抽出
@@ -110,16 +115,39 @@ fun ArtistLibraryContent(
                         key = { it }
                     ) { artist ->
 
-                        TextButton(
-                            onClick = {
-                                onSelectedArtistChange(artist)
-                            },
-                            modifier = Modifier.fillMaxWidth()
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = artist,
-                                modifier = Modifier.fillMaxWidth()
-                            )
+                            TextButton(
+                                onClick = {
+                                    onSelectedArtistChange(artist)
+                                },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(
+                                    text = artist,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+
+                            TextButton(
+                                onClick = {
+                                    onToggleArtistVisibility(artist)
+                                }
+                            ) {
+                                Text(
+                                    if (
+                                        allSongs
+                                            .filter { it.artist == artist }
+                                            .all { it.id in hiddenSongIds }
+                                    ) {
+                                        "表示"
+                                    } else {
+                                        "非表示"
+                                    }
+                                )
+                            }
                         }
 
                         HorizontalDivider()
@@ -250,23 +278,47 @@ fun ArtistLibraryContent(
                             key = { it.id }
                         ) { song ->
 
-                            Column(
+                            Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable {
-                                        onPlaySong(artistSongs, song)
-                                    }
-                                    .padding(vertical = 12.dp)
+                                    .padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = song.title,
-                                    style = MaterialTheme.typography.titleMedium
-                                )
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable {
+                                            onPlaySong(artistSongs, song)
+                                        }
+                                        .padding(vertical = 8.dp)
+                                ) {
+                                    Text(
+                                        text = song.title,
+                                        style = MaterialTheme.typography.titleMedium
+                                    )
 
-                                Text(
-                                    text = song.artist,
-                                    style = MaterialTheme.typography.bodySmall
-                                )
+                                    Text(
+                                        text = song.artist,
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+
+                                TextButton(
+                                    onClick = {
+                                        onToggleSongVisibility(song)
+                                    }
+                                ) {
+                                    Text(
+                                        if (
+                                            song.artist in hiddenArtists ||
+                                            song.id in hiddenSongIds
+                                        ) {
+                                            "表示"
+                                        } else {
+                                            "非表示"
+                                        }
+                                    )
+                                }
                             }
 
                             HorizontalDivider()

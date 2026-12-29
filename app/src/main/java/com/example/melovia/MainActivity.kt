@@ -509,9 +509,29 @@ fun MusicScreen(
         mutableStateOf(false)
     }
 
+    // プレイリストの曲追加メニューの表示状態
+    var showPlaylistAddButtons by remember {
+        mutableStateOf(false)
+    }
+
     // 詳細画面からプレイリストへ追加する曲のID
     var songToAddToPlaylistId by remember {
         mutableStateOf<Long?>(null)
+    }
+
+    // 詳細画面から新規作成するプレイリストに追加する曲のID
+    var songToCreatePlaylistWithId by remember {
+        mutableStateOf<Long?>(null)
+    }
+
+// 詳細画面からの新規プレイリスト作成ダイアログの表示状態
+    var showCreatePlaylistFromPlayer by remember {
+        mutableStateOf(false)
+    }
+
+// 詳細画面から新規作成するプレイリスト名
+    var playerPlaylistName by remember {
+        mutableStateOf("")
     }
 
 // 選択中のプレイリスト名
@@ -789,6 +809,75 @@ fun MusicScreen(
                 .all.keys.mapNotNull { it.toLongOrNull() }
                 .toSet()
         )
+    }
+
+    // 曲タブに表示しないアーティスト
+    var hiddenArtists by remember {
+        mutableStateOf(
+            context.getSharedPreferences("library_visibility_data", 0)
+                .getStringSet("hidden_artists", emptySet())
+                ?.toSet() ?: emptySet()
+        )
+    }
+
+// 曲タブに表示しないアルバム（albumId）
+    var hiddenAlbumIds by remember {
+        mutableStateOf(
+            context.getSharedPreferences("library_visibility_data", 0)
+                .getStringSet("hidden_album_ids", emptySet())
+                ?.mapNotNull { it.toLongOrNull() }
+                ?.toSet() ?: emptySet()
+        )
+    }
+
+// 曲タブに表示しないフォルダ
+    var hiddenFolderPaths by remember {
+        mutableStateOf(
+            context.getSharedPreferences("library_visibility_data", 0)
+                .getStringSet("hidden_folder_paths", emptySet())
+                ?.toSet() ?: emptySet()
+        )
+    }
+
+// 曲タブに表示しない個別の曲（MediaStore ID）
+    var hiddenSongIds by remember {
+        mutableStateOf(
+            context.getSharedPreferences("library_visibility_data", 0)
+                .getStringSet("hidden_song_ids", emptySet())
+                ?.mapNotNull { it.toLongOrNull() }
+                ?.toSet() ?: emptySet()
+        )
+    }
+
+    // アーティストなどが非表示でも、個別に表示する曲
+    var visibleSongIds by remember {
+        mutableStateOf(
+            context.getSharedPreferences("library_visibility_data", 0)
+                .getStringSet("visible_song_ids", emptySet())
+                ?.mapNotNull { it.toLongOrNull() }
+                ?.toSet() ?: emptySet()
+        )
+    }
+
+    // 非表示設定を保存する
+    fun saveLibraryVisibilitySettings() {
+        context.getSharedPreferences("library_visibility_data", 0)
+            .edit()
+            .putStringSet("hidden_artists", hiddenArtists.toSet())
+            .putStringSet(
+                "hidden_album_ids",
+                hiddenAlbumIds.map { it.toString() }.toSet()
+            )
+            .putStringSet("hidden_folder_paths", hiddenFolderPaths.toSet())
+            .putStringSet(
+                "hidden_song_ids",
+                hiddenSongIds.map { it.toString() }.toSet()
+            )
+            .putStringSet(
+                "visible_song_ids",
+                visibleSongIds.map { it.toString() }.toSet()
+            )
+            .apply()
     }
 
     // 音楽ライブラリの選択中タブ
@@ -3290,13 +3379,18 @@ fun MusicScreen(
         effectiveKeyBySongId = effectiveKeyBySongId
     )
 
+    // 非表示設定を反映した「曲」タブ専用リスト
+    val songsTabVisibleSongs = sortedSongs.filter { song ->
+        song.id !in hiddenSongIds
+    }
+
 
     // 現在表示している曲一覧に対応するシャッフル対象を取得する
     fun getCurrentShuffleSongs(): List<Song> {
         return when (selectedLibraryTab) {
 
             // 曲一覧：現在の手動フィルター・検索・並べ替えを反映
-            "曲" -> sortedSongs
+            "曲" -> songsTabVisibleSongs
 
             // お気に入り：現在の絞り込み結果からお気に入りを抽出
             "お気に入り" -> sortedSongs.filter {
@@ -3337,11 +3431,12 @@ fun MusicScreen(
                     val songIds = playlists
                         .firstOrNull { it.name == playlistName }
                         ?.songIds
-                        ?.toSet()
-                        ?: emptySet()
+                        ?: emptyList()
 
-                    songs.filter {
-                        it.id in songIds
+                    val songsById = songs.associateBy { it.id }
+
+                    songIds.mapNotNull { songId ->
+                        songsById[songId]
                     }
                 } else {
                     sortedSongs
@@ -3778,6 +3873,38 @@ fun MusicScreen(
                         playbackQueue = queue
                         playSong(song)
                     },
+                    hiddenArtists = hiddenArtists,
+                    onToggleArtistVisibility = { artist ->
+                        val artistSongIds = songs
+                            .filter { it.artist == artist }
+                            .map { it.id }
+                            .toSet()
+
+                        val allHidden = artistSongIds.isNotEmpty() &&
+                                artistSongIds.all { it in hiddenSongIds }
+
+                        hiddenSongIds = if (allHidden) {
+                            hiddenSongIds - artistSongIds
+                        } else {
+                            hiddenSongIds + artistSongIds
+                        }
+
+                        saveLibraryVisibilitySettings()
+                    },
+                    hiddenSongIds = hiddenSongIds,
+                    allSongs = songs,
+                    onToggleSongVisibility = { song ->
+                        val songId: Long = song.id
+
+                        hiddenSongIds = if (songId in hiddenSongIds) {
+                            hiddenSongIds - songId
+                        } else {
+                            hiddenSongIds + songId
+                        }
+
+                        saveLibraryVisibilitySettings()
+                    },
+
                     modifier = Modifier.weight(1f)
                 )
 
@@ -3791,6 +3918,34 @@ fun MusicScreen(
                     onPlaySong = { queue, song ->
                         playbackQueue = queue
                         playSong(song)
+                    },
+                    allSongs = songs,
+                    hiddenSongIds = hiddenSongIds,
+                    onToggleAlbumVisibility = { albumId ->
+                        val albumSongIds: Set<Long> = songs
+                            .filter { it.albumId == albumId }
+                            .map { it.id }
+                            .toSet()
+
+                        val allHidden = albumSongIds.isNotEmpty() &&
+                                albumSongIds.all { it in hiddenSongIds }
+
+                        hiddenSongIds = if (allHidden) {
+                            hiddenSongIds - albumSongIds
+                        } else {
+                            hiddenSongIds + albumSongIds
+                        }
+
+                        saveLibraryVisibilitySettings()
+                    },
+                    onToggleSongVisibility = { songId ->
+                        hiddenSongIds = if (songId in hiddenSongIds) {
+                            hiddenSongIds - songId
+                        } else {
+                            hiddenSongIds + songId
+                        }
+
+                        saveLibraryVisibilitySettings()
                     },
                     modifier = Modifier.weight(1f)
                 )
@@ -4049,9 +4204,13 @@ fun MusicScreen(
                         it.name == selectedPlaylistName
                     }
 
-                    val playlistSongs = songs.filter { song ->
-                        selectedPlaylist?.songIds?.contains(song.id) == true
-                    }
+                    val songsById = songs.associateBy { it.id }
+
+                    val playlistSongs = selectedPlaylist?.songIds
+                        ?.mapNotNull { songId ->
+                            songsById[songId]
+                        }
+                        ?: emptyList()
 
                     Column(
                         modifier = Modifier
@@ -4071,56 +4230,98 @@ fun MusicScreen(
                             style = MaterialTheme.typography.titleMedium
                         )
 
-                        Button(
+                        TextButton(
                             onClick = {
-                                val currentPlaylist = playlists.firstOrNull {
-                                    it.name == selectedPlaylistName
+                                showPlaylistAddButtons = !showPlaylistAddButtons
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                if (showPlaylistAddButtons) {
+                                    "曲の追加メニューを閉じる ▲"
+                                } else {
+                                    "曲を追加する ▼"
                                 }
+                            )
+                        }
 
-                                if (currentPlaylist != null) {
-                                    val updatedPlaylist =
-                                        currentPlaylist.copy(
+                        if (showPlaylistAddButtons) {
+                            Button(
+                                onClick = {
+                                    val currentPlaylist = playlists.firstOrNull {
+                                        it.name == selectedPlaylistName
+                                    }
+
+                                    if (currentPlaylist != null) {
+                                        val updatedPlaylist = currentPlaylist.copy(
                                             songIds = (
                                                     currentPlaylist.songIds +
                                                             sortedSongs.map { it.id }
                                                     ).distinct()
                                         )
 
-                                    savePlaylists(
-                                        playlists.map {
-                                            if (
-                                                it.name ==
-                                                selectedPlaylistName
-                                            ) {
-                                                updatedPlaylist
-                                            } else {
-                                                it
+                                        savePlaylists(
+                                            playlists.map {
+                                                if (it.name == selectedPlaylistName) {
+                                                    updatedPlaylist
+                                                } else {
+                                                    it
+                                                }
                                             }
-                                        }
-                                    )
-                                }
-                            },
-                            enabled = sortedSongs.isNotEmpty()
-                        ) {
-                            Text("現在の絞り込み対象の曲を追加")
-                        }
+                                        )
+                                    }
+                                },
+                                enabled = sortedSongs.isNotEmpty()
+                            ) {
+                                Text("現在の絞り込み対象の曲を追加")
+                            }
 
-                        Button(
-                            onClick = {
-                                val currentPlaylist = playlists.firstOrNull {
-                                    it.name == selectedPlaylistName
-                                }
+                            Button(
+                                onClick = {
+                                    val currentPlaylist = playlists.firstOrNull {
+                                        it.name == selectedPlaylistName
+                                    }
 
-                                // 現在登録されている曲を初期選択状態にする
-                                selectedAddPlaylistSongIds =
-                                    currentPlaylist?.songIds?.toSet() ?: emptySet()
+                                    if (currentPlaylist != null) {
+                                        val queueSongIds = playbackQueue.map { it.id }
 
-                                // 曲の選択画面を開く
-                                showAddPlaylistSongSelector = true
-                            },
-                            enabled = selectedPlaylistName != null
-                        ) {
-                            Text("曲を選択して追加")
+                                        val updatedPlaylist = currentPlaylist.copy(
+                                            songIds = (
+                                                    currentPlaylist.songIds + queueSongIds
+                                                    ).distinct()
+                                        )
+
+                                        savePlaylists(
+                                            playlists.map { playlist ->
+                                                if (playlist.name == selectedPlaylistName) {
+                                                    updatedPlaylist
+                                                } else {
+                                                    playlist
+                                                }
+                                            }
+                                        )
+                                    }
+                                },
+                                enabled = playbackQueue.isNotEmpty()
+                            ) {
+                                Text("現在の再生キューの曲を追加")
+                            }
+
+                            Button(
+                                onClick = {
+                                    val currentPlaylist = playlists.firstOrNull {
+                                        it.name == selectedPlaylistName
+                                    }
+
+                                    selectedAddPlaylistSongIds =
+                                        currentPlaylist?.songIds?.toSet() ?: emptySet()
+
+                                    showAddPlaylistSongSelector = true
+                                },
+                                enabled = selectedPlaylistName != null
+                            ) {
+                                Text("曲を選択して追加")
+                            }
                         }
 
                         AddPlaylistSongSelectorDialog(
@@ -4340,6 +4541,34 @@ fun MusicScreen(
                         playbackQueue = queue
                         playSong(song)
                     },
+                    allSongs = songs,
+                    hiddenSongIds = hiddenSongIds,
+                    onToggleFolderVisibility = { folderPath ->
+                        val folderSongIds: Set<Long> = songs
+                            .filter { it.folderPath == folderPath }
+                            .map { it.id }
+                            .toSet()
+
+                        val allHidden = folderSongIds.isNotEmpty() &&
+                                folderSongIds.all { it in hiddenSongIds }
+
+                        hiddenSongIds = if (allHidden) {
+                            hiddenSongIds - folderSongIds
+                        } else {
+                            hiddenSongIds + folderSongIds
+                        }
+
+                        saveLibraryVisibilitySettings()
+                    },
+                    onToggleSongVisibility = { songId ->
+                        hiddenSongIds = if (songId in hiddenSongIds) {
+                            hiddenSongIds - songId
+                        } else {
+                            hiddenSongIds + songId
+                        }
+
+                        saveLibraryVisibilitySettings()
+                    },
                     modifier = Modifier.weight(1f)
                 )
             } else {
@@ -4431,13 +4660,13 @@ fun MusicScreen(
                         }
                     }
             ) {
-            items(sortedSongs, key = { it.id }) { song ->
+                    items(songsTabVisibleSongs, key = { it.id }) { song ->
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
                             // 現在の共通絞り込み結果を再生キューに設定する
-                            playbackQueue = sortedSongs
+                            playbackQueue = songsTabVisibleSongs
 
 // 選択した曲を再生する
                             playSong(song)
@@ -5315,6 +5544,12 @@ fun MusicScreen(
                                 onDismiss = {
                                     songToAddToPlaylistId = null
                                 },
+                                onCreatePlaylist = {
+                                    songToCreatePlaylistWithId = songToAddToPlaylistId
+                                    songToAddToPlaylistId = null
+                                    playerPlaylistName = ""
+                                    showCreatePlaylistFromPlayer = true
+                                },
                                 onSelectPlaylist = { playlist ->
                                     val targetSongId = songToAddToPlaylistId
 
@@ -5353,6 +5588,101 @@ fun MusicScreen(
                                 }
                             )
                         }
+
+                            // 詳細プレイヤーからの新規プレイリスト作成ダイアログ
+                            if (showCreatePlaylistFromPlayer) {
+                                val trimmedName = playerPlaylistName.trim()
+
+                                val isDuplicateName = playlists.any {
+                                    it.name.equals(trimmedName, ignoreCase = true)
+                                }
+
+                                AlertDialog(
+                                    onDismissRequest = {
+                                        showCreatePlaylistFromPlayer = false
+                                        songToCreatePlaylistWithId = null
+                                        playerPlaylistName = ""
+                                    },
+                                    title = {
+                                        Text("新しいプレイリストを作成")
+                                    },
+                                    text = {
+                                        Column {
+                                            OutlinedTextField(
+                                                value = playerPlaylistName,
+                                                onValueChange = {
+                                                    playerPlaylistName = it
+                                                },
+                                                label = {
+                                                    Text("プレイリスト名")
+                                                },
+                                                singleLine = true,
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+
+                                            if (trimmedName.isNotEmpty() && isDuplicateName) {
+                                                Spacer(
+                                                    modifier = Modifier.height(8.dp)
+                                                )
+
+                                                Text(
+                                                    text = "同じ名前のプレイリストが既にあります。",
+                                                    color = MaterialTheme.colorScheme.error,
+                                                    style = MaterialTheme.typography.bodySmall
+                                                )
+                                            }
+                                        }
+                                    },
+                                    confirmButton = {
+                                        TextButton(
+                                            enabled = trimmedName.isNotEmpty() &&
+                                                    !isDuplicateName &&
+                                                    songToCreatePlaylistWithId != null,
+                                            onClick = {
+                                                val name = playerPlaylistName.trim()
+                                                val songId = songToCreatePlaylistWithId
+
+                                                if (
+                                                    name.isNotEmpty() &&
+                                                    playlists.none {
+                                                        it.name.equals(name, ignoreCase = true)
+                                                    } &&
+                                                    songId != null
+                                                ) {
+                                                    val newPlaylist = MusicPlaylist(
+                                                        name = name,
+                                                        songIds = listOf(songId)
+                                                    )
+
+                                                    savePlaylists(
+                                                        playlists + newPlaylist
+                                                    )
+
+                                                    status =
+                                                        "プレイリストを作成して曲を追加しました"
+
+                                                    showCreatePlaylistFromPlayer = false
+                                                    songToCreatePlaylistWithId = null
+                                                    playerPlaylistName = ""
+                                                }
+                                            }
+                                        ) {
+                                            Text("作成")
+                                        }
+                                    },
+                                    dismissButton = {
+                                        TextButton(
+                                            onClick = {
+                                                showCreatePlaylistFromPlayer = false
+                                                songToCreatePlaylistWithId = null
+                                                playerPlaylistName = ""
+                                            }
+                                        ) {
+                                            Text("キャンセル")
+                                        }
+                                    }
+                                )
+                            }
 
                         // 再生位置と曲の長さ
                             FullPlayerSeekBarContent(

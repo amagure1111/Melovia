@@ -16,7 +16,8 @@ fun PlaylistSelectionDialog(
     songToAddToPlaylistId: Long?,
     playlists: List<MusicPlaylist>,
     onDismiss: () -> Unit,
-    onSelectPlaylist: (MusicPlaylist) -> Unit
+    onSelectPlaylist: (MusicPlaylist) -> Unit,
+    onCreatePlaylist: () -> Unit
 ) {
     if (songToAddToPlaylistId != null) {
         Dialog(
@@ -46,7 +47,14 @@ fun PlaylistSelectionDialog(
                     )
 
                     if (playlists.isEmpty()) {
-                        Text("プレイリストがありません。")
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("プレイリストがありません。")
+                        }
                     } else {
                         LazyColumn(
                             modifier = Modifier
@@ -73,6 +81,15 @@ fun PlaylistSelectionDialog(
                         }
                     }
 
+                    HorizontalDivider()
+
+                    TextButton(
+                        onClick = onCreatePlaylist,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("＋ 新しいプレイリストを作成")
+                    }
+
                     TextButton(
                         onClick = onDismiss,
                         modifier = Modifier.align(Alignment.End)
@@ -84,4 +101,3 @@ fun PlaylistSelectionDialog(
         }
     }
 }
-
