@@ -770,16 +770,27 @@ fun LicenseScreenContent(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
-                    text = "AIモデルの準備",
+                    text = "Melovia に関する詳細",
                     style = MaterialTheme.typography.titleLarge
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "AI機能を利用するには Gemma モデルを別途取得し、アプリ内でモデルファイルを選択する必要があります。モデルファイルは本アプリには同梱されていません。",
+                    text = "Melovia の詳しい操作方法やAI機能に必要なAIモデルのダウンロード、その他不具合やご要望などに関するお問い合わせ先などの詳細はMelovia特設ページよりご確認ください。",
                     style = MaterialTheme.typography.bodyMedium
                 )
+
+                OutlinedButton(
+                    onClick = {
+                        uriHandler.openUri(
+                            "https://amayadori.xyz/melovia/"
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Melovia 特設ページ")
+                }
 
                 Spacer(modifier = Modifier.height(24.dp))
 

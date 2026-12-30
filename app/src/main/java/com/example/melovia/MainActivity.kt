@@ -6699,7 +6699,7 @@ fun MusicScreen(
                                                     "AIの音量変化判定：${result.volumeVariationCondition}\n" +
                                                     "AIの音の明るさ判定：${result.brightnessCondition}\n" +
                                                     "AIの平均音量判定：${result.averageVolumeCondition}\n" +
-                                                    "候補曲数：${result.candidates.size}曲\n\n" +
+                                                    "候補曲数：${result.candidates.size}曲\n\n"
                                                     "候補曲（最大10曲を表示）\n" +
                                                     songListText +
                                                     if (result.candidates.size > 10) {
@@ -6922,6 +6922,7 @@ fun MusicScreen(
                         getCurrentShuffleSongs = ::getCurrentShuffleSongs,
                         filteredSongs = filteredSongs,
                         allSongs = songs,
+                        hiddenSongIds = hiddenSongIds,
                         effectiveKeyBySongId = effectiveKeyBySongId,
                         considerKeyCompatibilityForShuffle = considerKeyCompatibilityForShuffle,
                         coroutineScope = coroutineScope,

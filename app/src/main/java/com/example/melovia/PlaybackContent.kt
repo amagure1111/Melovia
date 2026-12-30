@@ -34,6 +34,7 @@ fun PlaybackContent(
     getCurrentShuffleSongs: () -> List<Song>,
     filteredSongs: List<Song>,
     allSongs: List<Song>,
+    hiddenSongIds: Set<Long>,
     effectiveKeyBySongId: Map<Long, String>,
     considerKeyCompatibilityForShuffle: Boolean,
     coroutineScope: kotlinx.coroutines.CoroutineScope,
@@ -61,6 +62,12 @@ fun PlaybackContent(
     discoveryConditionText: String?,
     onDiscoveryConditionTextChange: (String?) -> Unit
 ) {
+    // おすすめ再生では、曲タブで非表示の曲を候補から除外する
+    fun getRecommendationSongs(): List<Song> {
+        return getPlaybackSongs().filter { song ->
+            song.id !in hiddenSongIds
+        }
+    }
     if (showPlaybackControls) {
         Column(
             modifier = Modifier
@@ -337,7 +344,7 @@ fun PlaybackContent(
 
             Button(
                 onClick = {
-                    val recommendedSongs = getPlaybackSongs()
+                    val recommendedSongs = getRecommendationSongs()
                         .filter { song ->
                             (playCountBySongId[song.id] ?: 0) <= 5
                         }
@@ -359,7 +366,7 @@ fun PlaybackContent(
 
             Button(
                 onClick = {
-                    val recommendedSongs = getPlaybackSongs()
+                    val recommendedSongs = getRecommendationSongs()
                         .groupBy { song ->
                             playCountBySongId[song.id] ?: 0
                         }
@@ -463,7 +470,8 @@ fun PlaybackContent(
                                         else -> true
                                     }
 
-                                    bpmMatches &&
+                                    song.id !in hiddenSongIds &&
+                                            bpmMatches &&
                                             variationMatches &&
                                             volumeMatches &&
                                             brightnessMatches
@@ -495,7 +503,7 @@ fun PlaybackContent(
                     } else {
                         onDiscoveryConditionTextChange(null)
 
-                    val songs = getPlaybackSongs()
+                        val songs = getRecommendationSongs()
 
                     val combinedPurposes =
                         detectCombinedPurposes(naturalLanguageRequest)
